@@ -17,8 +17,8 @@ from lab_7_llm.main import (
     RawDataImporter,
     RawDataPreprocessor,
     TaskDataset,
-    TaskEvaluator
-    )
+    TaskEvaluator,
+)
 
 SETTINGS_PATH = Path(__file__).parent / "settings.json"
 PREDICTS_PATH = Path(__file__).parent / "dist" / "predictions.csv"
