@@ -12,7 +12,13 @@ from admin_utils.constants import (
 )
 from core_utils.llm.time_decorator import report_time
 from core_utils.project.lab_settings import LabSettings
-from lab_7_llm.main import LLMPipeline, RawDataImporter, RawDataPreprocessor, TaskDataset
+from lab_7_llm.main import (
+    LLMPipeline,
+    RawDataImporter,
+    RawDataPreprocessor,
+    TaskDataset,
+    TaskEvaluator
+    )
 
 SETTINGS_PATH = Path(__file__).parent / "settings.json"
 PREDICTS_PATH = Path(__file__).parent / "dist" / "predictions.csv"
@@ -23,6 +29,7 @@ def main() -> None:
     """
     Run the translation pipeline.
     """
+    result = None
     settings = LabSettings(SETTINGS_PATH)
 
     importer = RawDataImporter(settings.parameters.dataset)
@@ -50,21 +57,25 @@ def main() -> None:
         device=DEVICE,
     )
 
-    s = dataset[0]
-    print(
-        f"Single sample inference:\n"
-        f"Source: {s[0]}\n"
-        f"Reference: {s[1]}\n"
-        f"Prediction: {pipeline.infer_sample(s)}"
-    )
+    print(pipeline.infer_sample(dataset[0]))
 
     result = pipeline.infer_dataset()
+    assert result is not None, "Demo does not work correctly"
+
     PREDICTS_PATH.parent.mkdir(parents=True, exist_ok=True)
     result.to_csv(PREDICTS_PATH, index=False)
 
     print(result.head())
-    # result = None
-    # assert result is not None, "Demo does not work correctly"
+
+    evaluator = TaskEvaluator(
+        data_path=PREDICTS_PATH,
+        metrics=settings.parameters.metrics)
+
+    evaluation_result = evaluator.run()
+
+    print("Evaluation results:")
+    for metric_name, score in evaluation_result.items():
+        print(f"{metric_name}: {score:.4f}")
 
 
 if __name__ == "__main__":

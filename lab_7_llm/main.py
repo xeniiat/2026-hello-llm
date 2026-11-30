@@ -8,6 +8,7 @@ Working with Large Language Models.
 from pathlib import Path
 from typing import Iterable, Sequence
 
+import evaluate
 import pandas as pd
 import torch
 from datasets import load_dataset
@@ -252,6 +253,9 @@ class TaskEvaluator(AbstractTaskEvaluator):
             data_path (pathlib.Path): Path to predictions
             metrics (Iterable[Metrics]): List of metrics to check
         """
+        self._data_path = data_path
+        self._metrics = metrics
+
 
     def run(self) -> dict:
         """
@@ -260,3 +264,27 @@ class TaskEvaluator(AbstractTaskEvaluator):
         Returns:
             dict: A dictionary containing information about the calculated metric
         """
+        data = pd.read_csv(self._data_path)
+
+        predictions = data[ColumnNames.PREDICTION.value].astype(str).tolist()
+        references = [
+            [reference]
+            for reference in data[ColumnNames.TARGET.value].astype(str).tolist()
+        ]
+
+        results: dict[str, float] = {}
+
+        for metric in self._metrics:
+            if metric == Metrics.BLEU:
+                metric_calculator = evaluate.load(metric.value)
+                metric_result = metric_calculator.compute(
+                    predictions=predictions,
+                    references=references,
+                )
+                results[metric.value] = float(metric_result["bleu"])
+            else:
+                raise NotImplementedError(
+                    f"Metric {metric.value} is not implemented"
+                )
+
+        return results
